@@ -1,4 +1,4 @@
-﻿/*
+/*
   MAFS HRMS - CommonJS safe server (lowdb)
   Fixed: provide default data to Low to avoid "missing default data" error.
 */
@@ -21,6 +21,7 @@ const PORT = process.env.PORT || 3000;
 app.use(cors());
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'mafs-hrms', timestamp: new Date().toISOString() }));
 
 // Wrap initialization in async function
 async function main() {
@@ -142,6 +143,11 @@ async function main() {
     try {
       const n = req.body; n.id = n.id || uuidv4(); db.data.notifications = db.data.notifications || []; db.data.notifications.push(n); await db.write(); io.emit('notification', n); return res.json({ ok:true, id: n.id });
     } catch (e) { console.error(e); return res.status(500).json({ error: 'Server error' }); }
+  });
+
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next();
+    return res.sendFile(path.join(__dirname, 'public', 'index.html'));
   });
 
   // -------- REALTIME --------
